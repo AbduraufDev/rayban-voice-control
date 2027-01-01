@@ -34,6 +34,8 @@ def handle(payload):
     for entry in payload.get("entry", []):
         for ch in entry.get("changes", []):
             v = ch.get("value", {})
+            print("webhook:", ch.get("field"), [k for k in v if k != "metadata"],
+                  [(m.get("from"), m.get("type")) for m in v.get("messages", [])], file=sys.stderr, flush=True)
             for m in v.get("messages", []):
                 # faqat egasi: bu server kompyuterda buyruq bajaradi
                 if m.get("from") != E("WA_OWNER") or m["id"] in seen:
@@ -46,6 +48,7 @@ def handle(payload):
                         tmp.write(graph(url))
                         tmp.flush()
                         text = stt(tmp.name)
+                print("matn:", text, file=sys.stderr, flush=True)
                 if not text:
                     continue
                 answer = ask_claude(HINT + text)
