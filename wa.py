@@ -10,12 +10,16 @@ import hashlib, hmac, json, os, sys, tempfile, threading, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from bot import ask_claude, stt  # .env ni ham shu yuklaydi
+from bot import D, ask_claude, stt  # .env ni ham shu yuklaydi
 
 E = os.environ.get
 GRAPH = "https://graph.facebook.com/" + E("WA_GRAPH_VERSION", "v23.0") + "/"
-HINT = E("WA_HINT", "(Ovozli buyruq, javob ko'zoynakda o'qiladi: 1-2 gap bilan qisqa javob ber.) ")
+HINT = E("WA_HINT", "(WhatsApp'dan ovozli buyruq. Ish uzun bo'lsa, boshida va muhim bosqichlarda bir gaplik holat yoz: "
+                    "har bir matning darhol WhatsApp'ga ketadi. Mayda savollarni so'rama, best practice bo'yicha o'zing hal qil. "
+                    "Faqat qaytarib bo'lmaydigan yoki pulga tegadigan qarorda qisqa savol berib to'xta: "
+                    "foydalanuvchining keyingi xabari shu savolga javob bo'ladi. Yakuniy javob qisqa bo'lsin.) ")
 seen = set()  # Meta javob kechiksa xabarni qayta yuboradi
+busy = threading.Lock()
 
 
 def graph(path, body=None):
@@ -49,12 +53,19 @@ def handle(payload):
                         tmp.flush()
                         text = stt(tmp.name)
                 print("matn:", text, file=sys.stderr, flush=True)
+                if m.get("type") == "image":  # «Hey Meta, send a photo to Jarvis»: Claude rasmni Read bilan ko'radi
+                    os.makedirs(os.path.join(D, "img"), exist_ok=True)
+                    path = os.path.join(D, "img", m["id"][-16:] + ".jpg")
+                    open(path, "wb").write(graph(json.loads(graph(m["image"]["id"]))["url"]))
+                    text = f"[Ko'zoynakdan rasm keldi: {path}. Uni Read bilan ko'r.] " + (
+                        m["image"].get("caption") or "Nima ko'rinayotganini qisqa ayt; keyingi xabarim shu rasm haqida savol bo'lishi mumkin.")
                 if not text:
                     continue
-                answer = ask_claude(HINT + text)
-                graph(v["metadata"]["phone_number_id"] + "/messages",
-                      {"messaging_product": "whatsapp", "to": m["from"], "type": "text",
-                       "text": {"body": answer[:4000]}})
+                send = lambda t: graph(v["metadata"]["phone_number_id"] + "/messages",
+                                       {"messaging_product": "whatsapp", "to": m["from"], "type": "text",
+                                        "text": {"body": t[:4000]}})
+                with busy:  # bitta sessiya: ish tugamaguncha keyingi xabar navbatda kutadi
+                    send(ask_claude(HINT + text, on_text=send))
 
 
 class H(BaseHTTPRequestHandler):
@@ -79,7 +90,8 @@ class H(BaseHTTPRequestHandler):
                     tmp.write(raw)
                     tmp.flush()
                     text = stt(tmp.name)
-            out = ask_claude(HINT + text) if text else "Hech narsa eshitilmadi."
+            with busy:
+                out = ask_claude(HINT + text) if text else "Hech narsa eshitilmadi."
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.end_headers()
@@ -106,7 +118,7 @@ def selftest():
     assert not signed(raw, "sha256=bad") and not signed(raw, None)
     sent = []
     graph = lambda path, body=None: sent.append((path, body))
-    ask_claude = lambda t: "javob:" + t
+    ask_claude = lambda t, on_text=None: "javob:" + t
     msg = lambda frm, i: {"entry": [{"changes": [{"value": {"metadata": {"phone_number_id": "PN"}, "messages": [
         {"from": frm, "id": i, "type": "text", "text": {"body": "salom"}}]}}]}]}
     handle(msg("111", "a"))                    # begona raqam: e'tiborsiz

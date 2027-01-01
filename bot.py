@@ -4,7 +4,7 @@
 .env:  BOT_TOKEN=...  OWNER_ID=...  [CLAUDE_ARGS=--permission-mode ...]  [WORKDIR=~]
 Sinov: python3 bot.py test <audio fayl>
 """
-import json, os, shlex, subprocess, sys, tempfile, time, urllib.parse, urllib.request
+import json, os, shlex, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 
 D = os.path.dirname(os.path.abspath(__file__))
 for line in open(os.path.join(D, ".env")) if os.path.exists(os.path.join(D, ".env")) else []:
@@ -28,19 +28,37 @@ def stt(path):
     return subprocess.run([os.path.join(D, "stt.sh"), path], capture_output=True, text=True, timeout=300).stdout.strip()
 
 
-def ask_claude(text):
-    cmd = ["claude", "-p", text, "--output-format", "json"] + shlex.split(os.environ.get("CLAUDE_ARGS", ""))
+def ask_claude(text, on_text=None):
+    """Claude Code'ni ishga tushiradi; oraliq matnlarni on_text ga beradi, yakuniy javobni qaytaradi."""
+    cmd = ["claude", "-p", text, "--output-format", "stream-json", "--verbose"] + shlex.split(os.environ.get("CLAUDE_ARGS", ""))
     if os.path.exists(SID_FILE):
         cmd += ["--resume", open(SID_FILE).read().strip()]
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=1800,
-                       cwd=os.path.expanduser(os.environ.get("WORKDIR", "~")))
-    try:
-        out = json.loads(p.stdout)
-    except ValueError:
-        return (p.stderr or p.stdout or "Claude javob bermadi")[-3500:]
-    if out.get("session_id"):
-        open(SID_FILE, "w").write(out["session_id"])
-    return out.get("result") or "(bo'sh javob)"
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         cwd=os.path.expanduser(os.environ.get("WORKDIR", "~")))
+    killer = threading.Timer(1800, p.kill)
+    killer.start()
+    result = pending = err = None
+    for line in p.stdout:
+        try:
+            d = json.loads(line)
+        except ValueError:
+            err = line.strip() or err
+            continue
+        if not isinstance(d, dict) or d.get("parent_tool_use_id"):  # sub-agent gaplari kerak emas
+            continue
+        if d.get("type") == "assistant":
+            for c in d.get("message", {}).get("content", []):
+                if c.get("type") == "text" and c["text"].strip():
+                    if pending and on_text:
+                        on_text(pending)
+                    pending = c["text"]
+        elif d.get("type") == "result":
+            if d.get("session_id"):
+                open(SID_FILE, "w").write(d["session_id"])
+            result = d.get("result")
+    p.wait()
+    killer.cancel()
+    return result or pending or err or "Claude javob bermadi"
 
 
 def handle(m):
