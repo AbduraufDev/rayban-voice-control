@@ -26,7 +26,10 @@ def graph(path, body=None):
     req = urllib.request.Request(path if path.startswith("http") else GRAPH + path,
                                  json.dumps(body).encode() if body else None,
                                  {"Authorization": "Bearer " + E("WA_TOKEN", ""), "Content-Type": "application/json"})
-    return urllib.request.urlopen(req, timeout=60).read()
+    try:
+        return urllib.request.urlopen(req, timeout=60).read()
+    except urllib.error.HTTPError as e:  # Meta sababni javob tanasida aytadi, usiz "400" dan hech narsa bilib bo'lmaydi
+        raise RuntimeError(f"Graph {e.code}: {e.read().decode(errors='replace')[:500]}") from None
 
 
 def signed(raw, header):
