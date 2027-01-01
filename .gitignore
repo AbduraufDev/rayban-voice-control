@@ -5,3 +5,4 @@ stt-bin
 *.tzf
 *.onnx
 __pycache__/
+*.log
