@@ -10,3 +10,4 @@ img/
 vl/.vl_key
 .venv/
 tts-cache/
+.env.bak-*
