@@ -40,6 +40,11 @@ def handle(payload):
             v = ch.get("value", {})
             print("webhook:", ch.get("field"), [k for k in v if k != "metadata"],
                   [(m.get("from"), m.get("type")) for m in v.get("messages", [])], file=sys.stderr, flush=True)
+            for c in v.get("calls", []):  # qo'ng'iroqni call.py (WebRTC) olib boradi
+                urllib.request.urlopen(urllib.request.Request(
+                    "http://127.0.0.1:" + E("CALL_PORT", "8792") + "/call",
+                    json.dumps({"call": c, "phone_number_id": v["metadata"]["phone_number_id"]}).encode(),
+                    {"Content-Type": "application/json"}), timeout=10)
             for m in v.get("messages", []):
                 # faqat egasi: bu server kompyuterda buyruq bajaradi
                 if m.get("from") != E("WA_OWNER") or m["id"] in seen:

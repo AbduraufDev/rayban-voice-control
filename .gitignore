@@ -7,3 +7,6 @@ stt-bin
 __pycache__/
 *.log
 img/
+vl/.vl_key
+.venv/
+tts-cache/
