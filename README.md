@@ -1,5 +1,193 @@
 # Ray-Ban Voice Control
 
+**English** · [O'zbekcha](#ray-ban-voice-control-ozbekcha)
+
+Speak Uzbek to your Ray-Ban Meta glasses (or plain WhatsApp), and **Claude Code** on your Mac at home does the work and sends the answer back.
+
+Page: [abdurauf.uz/rayban-voice-control](https://abdurauf.uz/rayban-voice-control/)
+
+```
+"Hey Meta, send a voice message to Jarvis on WhatsApp"
+        │  voice message / photo / call
+        ▼
+WhatsApp Cloud API ──webhook──▶ your public URL ──tunnel──▶ Mac
+                                                             │
+                   TinyASR (local, free, Uzbek STT)      ◀───┤
+                   Claude Code (commands, files, web)    ◀───┤
+                   the answer returns to WhatsApp as text ◀──┘
+```
+
+- **Voice message** → transcribed → Claude runs it → the answer arrives in WhatsApp. Long jobs also send progress updates.
+- **Photo** ("send a photo to Jarvis") → Claude looks at the picture; your next voice message is a question about it.
+- **Call** ("call Jarvis on WhatsApp") → a live voice conversation, answered with an Uzbek voice (VoiceLab). *Experimental.*
+- **iPhone Shortcut** and **Telegram bot** entry points are included too (optional).
+
+Speech-to-text is free and offline: Telegram's [TinyASR](https://github.com/dkaraush/tinyasr) model (the Uzbek pack is ~34 MB).
+
+> Every key is yours. The repo contains nobody's keys: your own Meta app, your own Claude subscription and your own VoiceLab key live in `.env` and `vl/.vl_key`, which never go into git.
+
+## Requirements
+
+| What | Notes |
+|---|---|
+| Mac (Apple Silicon) | always on and online |
+| [Claude Code](https://claude.com/claude-code) | installed and logged in (the `claude` command works) |
+| Homebrew packages | `brew install ffmpeg rust uv` |
+| Meta developer account | free; gives you a WhatsApp test number |
+| Public HTTPS URL | so Meta can deliver webhooks (two options below) |
+| VoiceLab key | only for calls; messages work without it |
+| Ray-Ban Meta | optional: it also works from WhatsApp itself |
+
+## 1. Install
+
+```bash
+git clone https://github.com/AbduraufDev/rayban-voice-control.git
+cd rayban-voice-control
+./install.sh
+```
+
+The script builds TinyASR, unpacks the Uzbek model, prepares the Python environment, creates `.env` and installs two auto-start services (`wa.py` on port 8790, `call.py` on port 8792).
+
+You can try the STT right away:
+
+```bash
+./stt.sh some-audio.ogg
+```
+
+## 2. Meta app (your own keys)
+
+1. [developers.facebook.com](https://developers.facebook.com) → **Create app** → use case: **Connect with customers through WhatsApp**. It asks for a business portfolio (you can create one there).
+2. **Use cases → Customize → Step 1. Try it out**: Meta gives you a test number. Take from this page:
+   - **Phone Number ID** → `WA_PHONE_ID`
+   - **Messaging account ID** → `WA_WABA_ID`
+   - **Generate token** → `WA_TOKEN`
+3. **Recipient → Manage phone number list**: add your own WhatsApp number and enter the code you receive. Put the same number in `WA_OWNER` (no `+`: `9989XXXXXXXX`).
+4. **App settings → Basic**: **App ID** → `WA_APP_ID`, **App secret** → `WA_APP_SECRET`.
+5. Save the test number in your phone under a name, for example **Jarvis** (the name is your choice; a short English name is easiest for the glasses to recognise). The examples below use that name.
+
+Everything goes into `.env`. `install.sh` has already generated `WA_VERIFY` and `SC_KEY`.
+
+> The token from "Generate token" lives for about 24 hours. For permanent use, create a non-expiring token under Business Settings → System users and put it in `WA_TOKEN`.
+
+## 3. Public URL
+
+Meta delivers messages to a public HTTPS URL, while the Mac sits at home. Put the URL in `PUBLIC_URL` in `.env`.
+
+**A. Your own server (the tested path).** nginx on the server:
+
+```nginx
+server {
+  server_name voice.example.com;
+  client_max_body_size 25m;
+  location / { proxy_pass http://127.0.0.1:3791; proxy_read_timeout 600s; }
+}
+```
+
+Add HTTPS with `certbot --nginx -d voice.example.com`, then open a reverse tunnel from the Mac (with an SSH key):
+
+```bash
+ssh -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 127.0.0.1:3791:127.0.0.1:8790 user@server
+```
+
+Wrap that command in a LaunchAgent to keep it running.
+
+**B. No server: Cloudflare Tunnel** (not tested by the author). `brew install cloudflared`, create a named tunnel on your domain and point it at `http://localhost:8790`. The temporary `cloudflared tunnel --url http://localhost:8790` address changes on every start, so it is only good for a quick trial.
+
+## 4. Connect Meta
+
+Once `.env` is filled in and the URL works:
+
+```bash
+launchctl kickstart -k gui/$(id -u)/com.rayban-voice.wa
+./meta.sh
+```
+
+The script registers the webhook, subscribes to message and call events, and enables calling on the test number. All three steps should return `{"success":true}`.
+
+## 5. Permissions (important)
+
+By default the assistant cannot ask for permission, so it only does what your Claude Code settings already allow. You widen that yourself through `CLAUDE_ARGS` in `.env`:
+
+```bash
+# web search only
+CLAUDE_ARGS=--allowedTools WebSearch WebFetch
+# also run commands and edit files on the computer
+CLAUDE_ARGS=--permission-mode acceptEdits --allowedTools WebSearch WebFetch Bash
+```
+
+After a change: `launchctl kickstart -k gui/$(id -u)/com.rayban-voice.wa` (and `.call` for calls).
+
+The more you allow, the more someone who gets into your WhatsApp account can do on your Mac. Turn on two-step verification in WhatsApp.
+
+## 6. Usage
+
+| You say | What happens |
+|---|---|
+| "Hey Meta, send a voice message to Jarvis on WhatsApp", then speak Uzbek | the command runs and the answer arrives in WhatsApp |
+| "Hey Meta, send a photo to Jarvis on WhatsApp" | Claude looks at the photo and says what it shows |
+| "Hey Meta, call Jarvis on WhatsApp" | live conversation: speak, pause for ~1 second, and it answers |
+| A plain text or voice message to Jarvis in WhatsApp | the same, without glasses |
+
+The "Hey Meta" command itself is spoken in English; inside the message you speak Uzbek. Check on your own glasses whether voice commands are enabled in your country.
+
+### Call voice (VoiceLab)
+
+[voicelab.uz](https://voicelab.uz) → MCP and API → API keys → create a key and write it to the file:
+
+```bash
+pbpaste > vl/.vl_key && chmod 600 vl/.vl_key
+```
+
+With `VL_MODEL` empty the fast model is used (~1.5 s). `VL_MODEL=lison-v2` sounds better but is slower (~5 s).
+
+### iPhone Shortcut (optional)
+
+Shortcut: **Record Audio** → **Get Contents of URL** (`POST`, `PUBLIC_URL/sc`, header `X-Key: <SC_KEY>`, Request Body: File = the recording) → **Show Result**. Name it "Jarvis" and you can start it with "Hey Siri, Jarvis".
+
+### Telegram bot (optional)
+
+Get a token from @BotFather, put `BOT_TOKEN` and `OWNER_ID` (your Telegram ID) in `.env`, and run `python3 bot.py`. No public URL needed.
+
+## Files
+
+| File | Role |
+|---|---|
+| `wa.py` | WhatsApp webhook server: signature check, voice/text/photo, Shortcut endpoint |
+| `call.py` | WhatsApp calls: WebRTC, end-of-speech detection, VoiceLab voice |
+| `bot.py` | Telegram entry point and the shared core (STT, running Claude Code) |
+| `stt.c`, `stt.sh` | TinyASR wrapper: any audio file → Uzbek text |
+| `vl/vltts.py` | VoiceLab TTS helper |
+| `install.sh`, `meta.sh` | install and Meta setup |
+
+Self-tests: `python3 wa.py test`, `.venv/bin/python call.py test <audio>`, `python3 bot.py test <audio>`.
+
+## Security
+
+- The webhook only accepts requests with a valid Meta signature (`X-Hub-Signature-256`, made with your App Secret).
+- The assistant only answers messages and calls from the `WA_OWNER` number; everyone else is ignored.
+- The servers bind to `127.0.0.1` only and are reachable from outside solely through the tunnel.
+- `.env`, `vl/.vl_key`, logs and received photos are in `.gitignore`.
+
+## Limitations
+
+- Calls are experimental: tested locally, not widely tested on different networks. There is a pause of a few seconds before each answer, you cannot interrupt the assistant while it speaks, and in a noisy place it may misjudge where your sentence ends.
+- Only Uzbek speech is recognised. TinyASR writes in the new alphabet (`ö`, `ğ`), which Claude understands.
+- The glasses read text answers aloud with an English voice, so Uzbek text may sound garbled.
+- One command runs for at most 30 minutes. A message that arrives before the job ends waits in a queue.
+- A Meta test number allows at most 5 recipients: this is for personal use, not for running a service. Check the WhatsApp Business Platform terms yourself.
+- macOS only (LaunchAgent, `sed -i ''`). A Linux port is possible, but the scripts are not adapted.
+- Code comments and the assistant's own prompts are in Uzbek.
+
+## License
+
+MIT. TinyASR and its models are Apache-2.0 (downloaded separately).
+
+---
+
+# Ray-Ban Voice Control (o'zbekcha)
+
+[English](#ray-ban-voice-control) · **O'zbekcha**
+
 Ray-Ban Meta ko'zoynagiga (yoki oddiy WhatsApp'ga) o'zbekcha gapirasiz, uydagi Mac'ingizda **Claude Code** ishni bajaradi va javobni qaytaradi.
 
 Sahifa: [abdurauf.uz/rayban-voice-control](https://abdurauf.uz/rayban-voice-control/)
