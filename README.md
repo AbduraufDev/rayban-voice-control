@@ -26,6 +26,23 @@ Speech-to-text is free and offline: Telegram's [TinyASR](https://github.com/dkar
 
 > Every key is yours. The repo contains nobody's keys: your own Meta app, your own Claude subscription and your own VoiceLab key live in `.env` and `vl/.vl_key`, which never go into git.
 
+## Quick start: let Claude install it
+
+Open Claude Code on the Mac and paste this prompt. Claude does the terminal work and stops at the steps only you can do (your Meta account, your keys).
+
+```text
+Install Ray-Ban Voice Control on this Mac for me.
+
+1. Check that ffmpeg, rust and uv are installed (brew install whatever is missing) and that the `claude` command works.
+2. Clone https://github.com/AbduraufDev/rayban-voice-control into ~/rayban-voice-control, read its README, then run ./install.sh.
+3. Walk me through the parts only I can do, one step at a time, and wait for me after each: creating the Meta app, adding my WhatsApp number as a recipient, and getting a public HTTPS URL for port 8790.
+4. Never ask me to paste tokens or secrets into this chat. Tell me which line of .env each value goes on and I will type it there myself.
+5. When .env is filled in, run ./meta.sh and python3 wa.py test, and tell me exactly what passed and what failed.
+6. Leave CLAUDE_ARGS empty. Explain what each permission level allows and let me choose.
+```
+
+Prefer to do it by hand? The steps below are the same thing, written out.
+
 ## Requirements
 
 | What | Notes |
@@ -211,6 +228,23 @@ WhatsApp Cloud API ──webhook──▶ sizning manzilingiz ──tunnel──
 Nutqni matnga aylantirish pulsiz va internetsiz ishlaydi: Telegram'ning [TinyASR](https://github.com/dkaraush/tinyasr) modeli (o'zbekcha paketi ~34 MB).
 
 > Hamma kalit sizniki. Repoda hech kimning kaliti yo'q: o'zingizning Meta ilovangiz, o'zingizning Claude obunangiz, o'zingizning VoiceLab kalitingiz `.env` va `vl/.vl_key` fayllarida turadi, ular git'ga tushmaydi.
+
+## Tez yo'l: Claude o'zi o'rnatsin
+
+Mac'da Claude Code'ni oching va shu promptni tashlang. Terminal ishini Claude qiladi, faqat siz qila oladigan qadamlarda (Meta akkauntingiz, kalitlaringiz) to'xtab sizni kutadi.
+
+```text
+Shu Mac'ga Ray-Ban Voice Control'ni o'rnatib ber.
+
+1. ffmpeg, rust va uv o'rnatilganini tekshir (yo'g'ini brew install qil), `claude` buyrug'i ishlashini ham tekshir.
+2. https://github.com/AbduraufDev/rayban-voice-control ni ~/rayban-voice-control ga klon qil, README'ni o'qi, keyin ./install.sh ni ishga tushir.
+3. Faqat men qila oladigan qismlarni bittadan tushuntir va har biridan keyin meni kut: Meta ilovasini ochish, WhatsApp raqamimni qabul qiluvchi qilib qo'shish, 8790-port uchun ochiq HTTPS manzil olish.
+4. Token va maxfiy kalitlarni chatga yozishimni so'rama. Qaysi qiymat .env ning qaysi qatoriga yozilishini ayt, o'zim yozaman.
+5. .env to'lgach ./meta.sh va python3 wa.py test ni ishga tushir, nima o'tgani va nima o'tmaganini aniq ayt.
+6. CLAUDE_ARGS ni bo'sh qoldir. Har bir ruxsat darajasi nimaga yo'l ochishini tushuntir, men tanlayman.
+```
+
+Qo'lda o'rnatmoqchi bo'lsangiz, pastdagi qadamlar aynan shuning o'zi.
 
 ## Nima kerak
 
