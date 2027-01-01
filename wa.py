@@ -65,6 +65,22 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if self.path == "/sc":  # iPhone Shortcut: audio (yoki matn) keladi, javob shu so'rovning o'zida qaytadi
+            if not (E("SC_KEY") and hmac.compare_digest(E("SC_KEY"), self.headers.get("X-Key", ""))):
+                self.send_response(403)
+                return self.end_headers()
+            if self.headers.get("Content-Type", "").startswith("text/"):
+                text = raw.decode()
+            else:
+                with tempfile.NamedTemporaryFile() as tmp:
+                    tmp.write(raw)
+                    tmp.flush()
+                    text = stt(tmp.name)
+            out = ask_claude(HINT + text) if text else "Hech narsa eshitilmadi."
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            return self.wfile.write(out.encode())
         ok = signed(raw, self.headers.get("X-Hub-Signature-256"))
         self.send_response(200 if ok else 403)
         self.end_headers()
@@ -101,5 +117,5 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["test"]:
         selftest()
     else:
-        assert E("WA_TOKEN") and E("WA_APP_SECRET") and E("WA_VERIFY") and E("WA_OWNER"), ".env ichida WA_* kerak"
+        assert E("SC_KEY") or (E("WA_APP_SECRET") and E("WA_OWNER")), ".env ichida SC_KEY yoki WA_* kerak"
         ThreadingHTTPServer(("127.0.0.1", int(E("WA_PORT", "8790"))), H).serve_forever()
