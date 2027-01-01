@@ -1,8 +1,8 @@
-# Jarvis Voice
+# Ray-Ban Voice Control
 
 Ray-Ban Meta ko'zoynagiga (yoki oddiy WhatsApp'ga) o'zbekcha gapirasiz, uydagi Mac'ingizda **Claude Code** ishni bajaradi va javobni qaytaradi.
 
-Sahifa: [abdurauf.uz/jarvis](https://abdurauf.uz/jarvis/)
+Sahifa: [abdurauf.uz/rayban-voice-control](https://abdurauf.uz/rayban-voice-control/)
 
 ```
 «Hey Meta, send a voice message to Jarvis on WhatsApp»
@@ -39,8 +39,8 @@ Nutqni matnga aylantirish pulsiz va internetsiz ishlaydi: Telegram'ning [TinyASR
 ## 1. O'rnatish
 
 ```bash
-git clone https://github.com/AbduraufDev/jarvis-voice.git
-cd jarvis-voice
+git clone https://github.com/AbduraufDev/rayban-voice-control.git
+cd rayban-voice-control
 ./install.sh
 ```
 
@@ -61,7 +61,7 @@ STT'ni darhol sinab ko'rish mumkin:
    - **Generate token** → `WA_TOKEN`
 3. **Recipient → Manage phone number list**: o'z WhatsApp raqamingizni qo'shing va kelgan kodni kiriting. Shu raqamni `WA_OWNER` ga yozing (`+` siz: `9989XXXXXXXX`).
 4. **App settings → Basic**: **App ID** → `WA_APP_ID`, **App secret** → `WA_APP_SECRET`.
-5. Sinov raqamini telefoningizda **Jarvis** nomi bilan saqlang.
+5. Sinov raqamini telefoningizda biror nom bilan saqlang, masalan **Jarvis** (nomni o'zingiz tanlaysiz; ko'zoynak oson taniydigan qisqa inglizcha nom qulay). Quyidagi misollarda shu nom ishlatilgan.
 
 Hammasi `.env` fayliga yoziladi. `WA_VERIFY` va `SC_KEY` ni `install.sh` o'zi yaratgan.
 
@@ -75,13 +75,13 @@ Meta xabarlarni ochiq HTTPS manzilga yuboradi, Mac esa uyda. Manzilni `.env` dag
 
 ```nginx
 server {
-  server_name jarvis.example.com;
+  server_name voice.example.com;
   client_max_body_size 25m;
   location / { proxy_pass http://127.0.0.1:3791; proxy_read_timeout 600s; }
 }
 ```
 
-`certbot --nginx -d jarvis.example.com` bilan HTTPS qo'ying, so'ng Mac'dan teskari tunnel oching (SSH kaliti bilan):
+`certbot --nginx -d voice.example.com` bilan HTTPS qo'ying, so'ng Mac'dan teskari tunnel oching (SSH kaliti bilan):
 
 ```bash
 ssh -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -R 127.0.0.1:3791:127.0.0.1:8790 user@server
@@ -96,7 +96,7 @@ Doimiy bo'lishi uchun shu buyruqni LaunchAgent qilib qo'ying.
 `.env` to'lgach va manzil ishlagach:
 
 ```bash
-launchctl kickstart -k gui/$(id -u)/com.jarvis-voice.wa
+launchctl kickstart -k gui/$(id -u)/com.rayban-voice.wa
 ./meta.sh
 ```
 
@@ -113,7 +113,7 @@ CLAUDE_ARGS=--allowedTools WebSearch WebFetch
 CLAUDE_ARGS=--permission-mode acceptEdits --allowedTools WebSearch WebFetch Bash
 ```
 
-O'zgartirgach: `launchctl kickstart -k gui/$(id -u)/com.jarvis-voice.wa` (qo'ng'iroq uchun `.call` ham).
+O'zgartirgach: `launchctl kickstart -k gui/$(id -u)/com.rayban-voice.wa` (qo'ng'iroq uchun `.call` ham).
 
 Qancha ko'p ruxsat bersangiz, WhatsApp akkauntingizga kirgan odam Mac'ingizda shuncha ko'p ish qila oladi. WhatsApp'da ikki bosqichli tasdiqlashni yoqing.
 

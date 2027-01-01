@@ -1,5 +1,5 @@
 #!/bin/bash
-# Jarvis Voice o'rnatuvchisi (macOS). Qayta ishga tushirsa bo'ladi: bor narsani qayta qurmaydi.
+# Ray-Ban Voice Control o'rnatuvchisi (macOS). Qayta ishga tushirsa bo'ladi: bor narsani qayta qurmaydi.
 #   ./install.sh            hammasini quradi va avto-start xizmatlarini o'rnatadi
 #   ./install.sh --build    faqat quradi (xizmatlarsiz)
 set -euo pipefail
@@ -33,11 +33,11 @@ fi
 # 4. Avto-start xizmatlari (Mac yonganda o'zi ko'tariladi)
 A="$HOME/Library/LaunchAgents"; mkdir -p "$A"
 svc() {  # nom, dastur, skript
-  cat > "$A/com.jarvis-voice.$1.plist" <<P
+  cat > "$A/com.rayban-voice.$1.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>Label</key><string>com.jarvis-voice.$1</string>
+<key>Label</key><string>com.rayban-voice.$1</string>
 <key>ProgramArguments</key><array><string>$2</string><string>$D/$3</string></array>
 <key>WorkingDirectory</key><string>$D</string>
 <key>EnvironmentVariables</key><dict><key>PATH</key><string>$(dirname "$(command -v claude)"):$(dirname "$(command -v ffmpeg)"):/usr/bin:/bin:/usr/sbin:/sbin</string><key>HOME</key><string>$HOME</string></dict>
@@ -45,10 +45,10 @@ svc() {  # nom, dastur, skript
 <key>StandardOutPath</key><string>$D/$1.log</string><key>StandardErrorPath</key><string>$D/$1.log</string>
 </dict></plist>
 P
-  launchctl bootout "gui/$(id -u)/com.jarvis-voice.$1" 2>/dev/null || true
-  launchctl bootstrap "gui/$(id -u)" "$A/com.jarvis-voice.$1.plist"
+  launchctl bootout "gui/$(id -u)/com.rayban-voice.$1" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$A/com.rayban-voice.$1.plist"
 }
 svc wa "$(command -v python3)" wa.py
 svc call "$D/.venv/bin/python" call.py
-echo "Tayyor. Xizmatlar: com.jarvis-voice.wa (port 8790), com.jarvis-voice.call (port 8792). Loglar: wa.log, call.log"
+echo "Tayyor. Xizmatlar: com.rayban-voice.wa (port 8790), com.rayban-voice.call (port 8792). Loglar: wa.log, call.log"
 echo "Keyingi qadam: .env ni to'ldiring, tashqi manzilni ulang, so'ng ./meta.sh"
