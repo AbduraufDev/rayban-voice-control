@@ -2,6 +2,8 @@
 
 Ray-Ban Meta ko'zoynagiga (yoki oddiy WhatsApp'ga) o'zbekcha gapirasiz, uydagi Mac'ingizda **Claude Code** ishni bajaradi va javobni qaytaradi.
 
+Sahifa: [abdurauf.uz/jarvis](https://abdurauf.uz/jarvis/)
+
 ```
 «Hey Meta, send a voice message to Jarvis on WhatsApp»
         │  ovozli xabar / rasm / qo'ng'iroq
