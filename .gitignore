@@ -1,0 +1,7 @@
+.env
+.session
+tinyasr/
+stt-bin
+*.tzf
+*.onnx
+__pycache__/
